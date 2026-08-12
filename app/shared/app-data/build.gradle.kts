@@ -80,6 +80,10 @@ kotlin {
         implementation(libs.turbine)
         implementation(kotlin("reflect"))
     }
+    sourceSets.getByName("jvmMain").dependencies {
+        implementation(libs.ktor.server.core)
+        implementation(libs.ktor.server.cio)
+    }
     sourceSets.getByName("jvmTest").dependencies {
         implementation(libs.slf4j.simple)
     }
@@ -103,6 +107,8 @@ kotlin {
     sourceSets.androidMain.dependencies {
         implementation(libs.androidx.browser)
         implementation(libs.onnxruntime.android)
+        implementation(libs.play.services.cast.framework)
+        implementation(libs.androidx.mediarouter)
         api(libs.androidx.lifecycle.runtime.ktx)
         api(libs.androidx.lifecycle.service)
         api(libs.androidx.lifecycle.process)

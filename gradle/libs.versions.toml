@@ -24,7 +24,9 @@ sentry-kotlin-multiplatform = "0.11.0"
 sqlite = "2.6.1"
 androidx-activity = "1.12.4"
 androidx-core = "1.17.0"
+androidx-mediarouter = "1.7.0"
 stability-analyzer = "0.12.0"
+google-cast = "22.1.0"
 google-gms-google-services = "4.4.2"
 mannodermaus-android-junit5 = "1.11.2.0"
 undercouch-download = "5.6.0"
@@ -262,6 +264,7 @@ androidx-browser = { module = "androidx.browser:browser", version = "1.8.0" }
 onnxruntime-android = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "onnxruntime" }
 onnxruntime = { module = "com.microsoft.onnxruntime:onnxruntime", version.ref = "onnxruntime" }
 androidx-media = { module = "androidx.media:media", version = "1.7.0" }
+androidx-mediarouter = { module = "androidx.mediarouter:mediarouter", version.ref = "androidx-mediarouter" }
 androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "androidx-lifecycle" }
 androidx-lifecycle-service = { module = "androidx.lifecycle:lifecycle-service", version.ref = "androidx-lifecycle" }
 androidx-lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.ref = "androidx-lifecycle" }
@@ -341,5 +344,6 @@ haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
 firebase-analytics = { module = "dev.gitlive:firebase-analytics", version.ref = "gitlive-firebase" }
 google-firebase-common = { module = "com.google.firebase:firebase-common", version.ref = "google-firebase" }
 google-firebase-analytics = { module = "com.google.firebase:firebase-analytics", version.ref = "google-firebase" }
+play-services-cast-framework = { module = "com.google.android.gms:play-services-cast-framework", version.ref = "google-cast" }
 posthog-android = { module = "com.posthog:posthog-android", version.ref = "posthog-android" }
 posthog-java = { module = "com.posthog.java:posthog", version.ref = "posthog-java" }
