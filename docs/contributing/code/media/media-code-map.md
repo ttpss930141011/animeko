@@ -111,3 +111,8 @@
   `WebVideoMatcher`。
 - 对于 Selector 数据源，matcher 来自 `SelectorMediaSource.matcher`，它使用配置的正则/Cookie
   提取最终的流 URL 和请求头。
+
+## 远程投放
+
+- 把当前播放的媒体投放到局域网内的 DLNA/Chromecast 设备，见
+  [远程投放](remote-playback.md)（架构、时序、已知限制与安全说明）。
