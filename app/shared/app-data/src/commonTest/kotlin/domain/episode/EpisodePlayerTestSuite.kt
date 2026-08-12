@@ -23,6 +23,8 @@ import me.him188.ani.app.data.models.subject.SubjectSeriesInfo
 import me.him188.ani.app.data.models.subject.TestSubjectCollections
 import me.him188.ani.app.domain.media.hls.HlsPlaybackPreparer
 import me.him188.ani.app.domain.media.hls.NoopHlsPlaybackPreparer
+import me.him188.ani.app.domain.remoteplayback.NoopRemotePlaybackManager
+import me.him188.ani.app.domain.remoteplayback.RemotePlaybackManager
 import me.him188.ani.app.domain.settings.GetVideoScaffoldConfigUseCase
 import me.him188.ani.app.domain.watchtogether.PlaybackAutomationGate
 import org.koin.core.Koin
@@ -88,6 +90,7 @@ class EpisodePlayerTestSuite(
                     single<HlsPlaybackPreparer> {
                         NoopHlsPlaybackPreparer
                     }
+                    single<RemotePlaybackManager> { NoopRemotePlaybackManager }
                 },
             ),
         )
