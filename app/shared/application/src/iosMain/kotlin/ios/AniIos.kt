@@ -52,6 +52,8 @@ import me.him188.ani.app.domain.media.resolver.LocalFileUriMediaResolver
 import me.him188.ani.app.domain.media.resolver.MediaResolver
 import me.him188.ani.app.domain.media.resolver.OfflineDownloadMediaResolver
 import me.him188.ani.app.domain.media.resolver.TorrentMediaResolver
+import me.him188.ani.app.domain.remoteplayback.NoopRemotePlaybackManager
+import me.him188.ani.app.domain.remoteplayback.RemotePlaybackManager
 import me.him188.ani.torrent.offline.OfflineDownloadEngine
 import me.him188.ani.app.data.models.preference.PikPakConfig
 import me.him188.ani.torrent.pikpak.PikPakCredentials
@@ -373,5 +375,6 @@ fun getIosModules(
                 ),
         )
     }
+    single<RemotePlaybackManager> { NoopRemotePlaybackManager }
     single<UpdateInstaller> { IosUpdateInstaller }
 }

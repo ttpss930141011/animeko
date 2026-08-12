@@ -788,6 +788,13 @@
     <string name="subject_episode_details">Item Details</string>
     <string name="subject_episode_close">Close</string>
     <string name="subject_episode_cache">Cache</string>
+    <string name="remote_playback_cast">Cast to device</string>
+    <string name="remote_playback_devices_title">Cast to</string>
+    <string name="remote_playback_searching">Searching for devices…</string>
+    <string name="remote_playback_disconnect">Stop casting</string>
+    <string name="remote_playback_casting_to">Casting to %1$s</string>
+    <string name="remote_playback_failed">Failed to cast to the device</string>
+    <string name="remote_playback_continue_on_device">Continue watching on %1$s</string>
     <string name="cache_filter_collection_state">Collection State</string>
     <string name="cache_filter_cache_type">Cache Type</string>
     <string name="cache_filter_download_status">Download Status</string>

@@ -43,6 +43,8 @@ import me.him188.ani.app.domain.mediasource.web.captcha.CaptchaBrowserFactory
 import me.him188.ani.app.domain.mediasource.web.captcha.DesktopCaptchaBrowserFactory
 import me.him188.ani.app.domain.mediasource.web.captcha.ImageCaptchaRecognizer
 import me.him188.ani.app.domain.mediasource.web.captcha.WebSessionManager
+import me.him188.ani.app.domain.remoteplayback.NoopRemotePlaybackManager
+import me.him188.ani.app.domain.remoteplayback.RemotePlaybackManager
 import me.him188.ani.app.domain.torrent.DefaultTorrentManager
 import me.him188.ani.app.domain.torrent.TorrentEngine
 import me.him188.ani.app.domain.torrent.TorrentManager
@@ -221,6 +223,7 @@ fun getDesktopModules(getContext: () -> DesktopContext, scope: CoroutineScope) =
                 ),
         )
     }
+    single<RemotePlaybackManager> { NoopRemotePlaybackManager }
     single<UpdateInstaller> { DesktopUpdateInstaller.currentOS() }
     single<PermissionManager> { GrantedPermissionManager }
     single<WindowStateRepository> { WindowStateRepositoryImpl(getContext().dataStores.savedWindowStateStore) }

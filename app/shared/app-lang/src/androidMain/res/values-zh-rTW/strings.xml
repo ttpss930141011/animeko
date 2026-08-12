@@ -790,6 +790,13 @@
     <string name="subject_episode_details">條目詳情</string>
     <string name="subject_episode_close">關閉</string>
     <string name="subject_episode_cache">快取</string>
+    <string name="remote_playback_cast">投放到裝置</string>
+    <string name="remote_playback_devices_title">投放到</string>
+    <string name="remote_playback_searching">正在搜尋裝置…</string>
+    <string name="remote_playback_disconnect">停止投放</string>
+    <string name="remote_playback_casting_to">正在投放到 %1$s</string>
+    <string name="remote_playback_failed">投放到裝置失敗</string>
+    <string name="remote_playback_continue_on_device">在 %1$s 上繼續觀看</string>
     <string name="cache_filter_collection_state">收藏狀態</string>
     <string name="cache_filter_cache_type">緩存類型</string>
     <string name="cache_filter_download_status">下載狀態</string>

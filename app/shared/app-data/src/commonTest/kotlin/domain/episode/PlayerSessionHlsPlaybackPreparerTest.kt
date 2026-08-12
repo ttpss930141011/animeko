@@ -23,6 +23,8 @@ import me.him188.ani.app.domain.media.hls.HlsPlaybackProxySession
 import me.him188.ani.app.domain.media.player.data.MediaDataProvider
 import me.him188.ani.app.domain.media.resolver.EpisodeMetadata
 import me.him188.ani.app.domain.media.resolver.MediaResolver
+import me.him188.ani.app.domain.remoteplayback.NoopRemotePlaybackManager
+import me.him188.ani.app.domain.remoteplayback.RemotePlaybackManager
 import me.him188.ani.app.domain.settings.GetVideoScaffoldConfigUseCase
 import me.him188.ani.datasources.api.EpisodeSort
 import me.him188.ani.datasources.api.Media
@@ -136,6 +138,7 @@ class PlayerSessionHlsPlaybackPreparerTest {
                         }
                     }
                     single<HlsPlaybackPreparer> { preparer }
+                    single<RemotePlaybackManager> { NoopRemotePlaybackManager }
                 },
             ),
         )

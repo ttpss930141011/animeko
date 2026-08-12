@@ -78,12 +78,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import me.him188.ani.app.data.models.preference.DarkMode
 import me.him188.ani.app.data.models.preference.VideoScaffoldConfig
 import me.him188.ani.app.domain.comment.CommentContext
+import me.him188.ani.app.domain.remoteplayback.RemotePlaybackSessionState
 import me.him188.ani.app.navigation.LocalNavigator
 import me.him188.ani.app.platform.LocalContext
 import me.him188.ani.app.platform.features.StreamType
@@ -140,6 +142,7 @@ import me.him188.ani.app.ui.subject.episode.comments.EpisodeCommentColumn
 import me.him188.ani.app.ui.subject.episode.comments.EpisodeEditCommentSheet
 import me.him188.ani.app.ui.subject.episode.details.EpisodeDetails
 import me.him188.ani.app.ui.subject.episode.notif.VideoNotifEffect
+import me.him188.ani.app.ui.subject.episode.remoteplayback.RemotePlaybackSheet
 import me.him188.ani.app.ui.subject.episode.video.components.EpisodeVideoSideSheetPage
 import me.him188.ani.app.ui.subject.episode.video.components.EpisodeVideoSideSheets
 import me.him188.ani.app.ui.subject.episode.video.components.FloatingFullscreenSwitchButton
@@ -928,6 +931,15 @@ private fun EpisodeVideo(
     }
     val scope = rememberCoroutineScope()
 
+    var showRemotePlaybackSheet by rememberSaveable { mutableStateOf(false) }
+    // sessionState 在 Active 期间每秒 tick 一个新实例 (轮询进度), 这里映射为装置名避免顶部栏/黑幕无谓重组
+    val manager = vm.remotePlaybackManager
+    val castingDeviceName by remember(manager) {
+        manager.sessionState.map { (it as? RemotePlaybackSessionState.Active)?.device?.name }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(
+        initialValue = (manager.sessionState.value as? RemotePlaybackSessionState.Active)?.device?.name,
+    )
+
     // 必须在 UI 里, 跟随 context 变化. 否则 #958
     val platformComponents by remember {
         derivedStateOf {
@@ -985,6 +997,10 @@ private fun EpisodeVideo(
             window.setAlwaysOnTop(newValue)
             vm.desktopAlwaysOnTopSetByPlayer = newValue
         },
+        onClickCast = if (vm.remotePlaybackManager.isSupported) {
+            { showRemotePlaybackSheet = true }
+        } else null,
+        castingDeviceName = castingDeviceName,
         danmakuEditor = {
             PlayerDanmakuEditor(
                 danmakuEditorState,
@@ -1129,6 +1145,14 @@ private fun EpisodeVideo(
         contentWindowInsets = windowInsets,
         fastForwardSpeed = vm.videoScaffoldConfig.fastForwardSpeed,
     )
+
+    if (showRemotePlaybackSheet) {
+        RemotePlaybackSheet(
+            manager = vm.remotePlaybackManager,
+            player = vm.player,
+            onDismissRequest = { showRemotePlaybackSheet = false },
+        )
+    }
 }
 
 @Composable

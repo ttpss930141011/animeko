@@ -30,6 +30,8 @@ import me.him188.ani.app.domain.media.resolver.TorrentBackedMediaDataProvider
 import me.him188.ani.app.domain.media.resolver.UnsupportedMediaException
 import me.him188.ani.app.domain.media.selector.MediaSelector
 import me.him188.ani.app.domain.player.VideoLoadingState
+import me.him188.ani.app.domain.remoteplayback.RemotePlaybackManager
+import me.him188.ani.app.domain.remoteplayback.ResolvedMediaUri
 import me.him188.ani.app.domain.settings.GetVideoScaffoldConfigUseCase
 import me.him188.ani.datasources.api.Media
 import me.him188.ani.datasources.api.source.MediaSourceKind
@@ -63,6 +65,7 @@ class PlayerSession(
     val mediaResolver: MediaResolver by koin.inject()
     private val hlsPlaybackPreparer: HlsPlaybackPreparer by koin.inject()
     private val getVideoScaffoldConfigUseCase: GetVideoScaffoldConfigUseCase by koin.inject()
+    private val remotePlaybackManager: RemotePlaybackManager by koin.inject()
 
     private var hlsPlaybackProxySession: HlsPlaybackProxySession? = null
 
@@ -82,6 +85,7 @@ class PlayerSession(
         _videoLoadingStateFlow.value = VideoLoadingState.Initial // 避免一直显示已取消 (.Cancelled)
         stopPlayback()
         if (media == null) {
+            remotePlaybackManager.onMediaCleared()
             return@coroutineScope
         }
 
@@ -98,13 +102,29 @@ class PlayerSession(
             )
 
             val data = source.open(scopeForCleanup = backgroundScope) // may throw MediaSourceOpenException
+            // 用播放器已解析出的原始 data (非 HLS 代理后的 preparedData, 那个可能指向 127.0.0.1 代理, 对 TV 无意义)
+            // 记录投放候选; 此时才通知, 避免 WEB 源投放时重新 resolve 触发未附着的 WebView 提取器崩溃.
+            // 返回值是唯一的同步决策点: 直接决定 playWhenReady, 不再有任何后续对 sessionState 的二次读取
+            // (旧版本在这次 suspend hop 之后重读 sessionState, 与"自动续投先把状态拆回 Idle 再重连"的时序竞争,
+            // 曾导致本机在读取瞬间误判为"未投放"而自动播放, 与刚重连的 TV 同时出声).
+            val remoteWillHandle = remotePlaybackManager.onMediaLoaded(
+                media,
+                episodeInfo,
+                (data as? UriMediaData)?.let { ResolvedMediaUri(it.uri, it.headers) },
+                // 换集自动续投失败时的退路. MediampPlayer.play() 是非 suspend 方法, 且 manager 保证在自己的
+                // (结构化的) scope 内以 Dispatchers.Main.immediate 呼叫此回调, 因此这里不需要 (也不应该) 再自建
+                // CoroutineScope —— 旧版本每次都新建一个孤儿 CoroutineScope, 没有生命周期归属也不会被取消.
+                onCastFollowFailed = { player.play() },
+            )
             val preparedData = prepareHlsPlaybackIfEnabled(data).also {
                 preparedHlsPlaybackProxySession = it.session
             }.data
 
             logger.info { "Set media data to player: $preparedData" }
             // v2: setMediaData 挂起直到媒体真正打开, 并直接携带播放意图, 无需再单独 resume.
-            player.setMediaData(preparedData, playWhenReady = true)
+            // 投放中换集: 本地保持暂停 (playWhenReady = false), 媒体仍已 setMediaData, 用户手动按播放键
+            // 仍可播放 (已知限制, 手动双播不做防护). 续投失败的退路见上面的 onCastFollowFailed.
+            player.setMediaData(preparedData, playWhenReady = !remoteWillHandle)
             hlsPlaybackProxySession = preparedHlsPlaybackProxySession
             preparedHlsPlaybackProxySession = null
 
