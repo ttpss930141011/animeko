@@ -12,6 +12,8 @@ package me.him188.ani.android
 import android.content.Intent
 import android.os.Environment
 import android.widget.Toast
+import io.ktor.client.request.get
+import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -41,6 +43,15 @@ import me.him188.ani.app.domain.media.resolver.LocalFileMediaResolver
 import me.him188.ani.app.domain.media.resolver.MediaResolver
 import me.him188.ani.app.domain.media.resolver.OfflineDownloadMediaResolver
 import me.him188.ani.app.domain.media.resolver.TorrentMediaResolver
+import me.him188.ani.app.domain.remoteplayback.AvTransportClient
+import me.him188.ani.app.domain.remoteplayback.CastRemotePlaybackTarget
+import me.him188.ani.app.domain.remoteplayback.DefaultRemotePlaybackManager
+import me.him188.ani.app.domain.remoteplayback.DlnaRemotePlaybackTarget
+import me.him188.ani.app.domain.remoteplayback.LanMediaServer
+import me.him188.ani.app.domain.remoteplayback.RemotePlaybackManager
+import me.him188.ani.app.domain.remoteplayback.ScopedClientSoapCaller
+import me.him188.ani.app.domain.remoteplayback.ScopedClientUpstreamFetcher
+import me.him188.ani.app.domain.remoteplayback.SsdpDiscoverer
 import me.him188.ani.torrent.offline.OfflineDownloadEngine
 import me.him188.ani.app.data.models.preference.PikPakConfig
 import me.him188.ani.torrent.pikpak.PikPakCredentials
@@ -245,6 +256,30 @@ fun getAndroidModules(
                         get<WebSessionManager>(),
                     ),
                 ),
+        )
+    }
+    single<RemotePlaybackManager> {
+        val client = get<HttpClientProvider>().get(ScopedHttpClientUserAgent.ANI)
+        DefaultRemotePlaybackManager(
+            parentCoroutineContext = coroutineScope.coroutineContext,
+            context = androidContext(),
+            targets = listOf(
+                DlnaRemotePlaybackTarget(
+                    parentCoroutineContext = coroutineScope.coroutineContext,
+                    discoverer = SsdpDiscoverer(),
+                    fetchDescription = { location ->
+                        runCatching { client.use { get(location).bodyAsText() } }.getOrNull()
+                    },
+                    avTransport = AvTransportClient(ScopedClientSoapCaller(client)),
+                ),
+                CastRemotePlaybackTarget(
+                    context = androidContext(),
+                    parentCoroutineContext = coroutineScope.coroutineContext,
+                ),
+            ),
+            server = LanMediaServer(),
+            getMediaResolver = { get() },
+            upstreamFetcher = ScopedClientUpstreamFetcher(client),
         )
     }
     single<UpdateInstaller> { AndroidUpdateInstaller() }
