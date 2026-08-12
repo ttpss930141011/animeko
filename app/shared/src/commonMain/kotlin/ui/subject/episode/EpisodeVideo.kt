@@ -9,19 +9,25 @@
 
 package me.him188.ani.app.ui.subject.episode
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.outlined.Analytics
 import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.DisplaySettings
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Groups
@@ -31,6 +37,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
@@ -50,7 +57,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
@@ -87,6 +96,8 @@ import me.him188.ani.app.ui.foundation.rememberDebugSettingsViewModel
 import me.him188.ani.app.ui.foundation.theme.AniTheme
 import me.him188.ani.app.ui.lang.Lang
 import me.him188.ani.app.ui.lang.always_on_top
+import me.him188.ani.app.ui.lang.remote_playback_cast
+import me.him188.ani.app.ui.lang.remote_playback_continue_on_device
 import me.him188.ani.app.ui.lang.subject_episode_cache
 import me.him188.ani.app.ui.lang.subject_episode_collapse_sidebar
 import me.him188.ani.app.ui.lang.subject_episode_danmaku_settings_title
@@ -175,6 +186,7 @@ internal const val TAG_EPISODE_VIDEO_TOP_BAR = "EpisodeVideoTopBar"
 internal const val TAG_DANMAKU_SETTINGS_SHEET = "DanmakuSettingsSheet"
 internal const val TAG_SHOW_MEDIA_SELECTOR = "ShowMediaSelector"
 internal const val TAG_SHOW_SETTINGS = "ShowSettings"
+internal const val TAG_CAST_BUTTON = "CastButton"
 internal const val TAG_COLLAPSE_SIDEBAR = "collapseSidebar"
 internal const val TAG_WATCH_TOGETHER_MENU_ITEM = "WatchTogetherMenuItem"
 
@@ -205,6 +217,8 @@ internal fun EpisodeVideoImpl(
     onExitFullscreen: () -> Unit,
     alwaysOnTop: Boolean = false,
     onToggleAlwaysOnTop: (() -> Unit)? = null,
+    onClickCast: (() -> Unit)? = null,
+    castingDeviceName: String? = null, // null = 未投放
     danmakuEditor: @Composable() (RowScope.() -> Unit),
     onClickScreenshot: () -> Unit,
     detachedProgressSlider: @Composable () -> Unit,
@@ -312,6 +326,8 @@ internal fun EpisodeVideoImpl(
                                 onTogglePlayerStats = { showPlayerStats = !showPlayerStats },
                                 alwaysOnTop = alwaysOnTop,
                                 onToggleAlwaysOnTop = onToggleAlwaysOnTop,
+                                onClickCast = onClickCast,
+                                isCasting = castingDeviceName != null,
                             )
                         },
                         // VideoScaffold already applies top/horizontal insets around the top bar.
@@ -340,11 +356,42 @@ internal fun EpisodeVideoImpl(
                             }
                             .matchParentSize(),
                     )
+                    if (castingDeviceName != null) {
+                        Box(
+                            Modifier.matchParentSize().background(Color.Black)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) { onClickCast?.invoke() },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            // 视觉语言对齐 EpisodeVideoLoadingIndicator/VideoLoadingIndicator: 同样的图标尺寸
+                            // (24dp, 对应它们的 CircularProgressIndicator)、同样的 8dp 顶部间距 Row、同样复用
+                            // TextWithBorder 渲染文案 (labelLarge + onSurface), 而不是各自维护一套排版.
+                            // 黑幕本身已提供全不透明底色, TextWithBorder 自带描边在此基本不可见, 但仍保留以
+                            // 共享同一份文案渲染逻辑, 避免两处样式各自漂移.
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(
+                                    Icons.Rounded.Cast,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                                Row(Modifier.padding(top = 8.dp)) {
+                                    TextWithBorder(
+                                        stringResource(Lang.remote_playback_continue_on_device, castingDeviceName),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             },
             danmakuHost = {
                 AniAnimatedVisibility(
-                    danmakuEnabled,
+                    danmakuEnabled && castingDeviceName == null,
                 ) {
                     Box(Modifier.matchParentSize()) {
                         danmakuHost()
@@ -407,12 +454,16 @@ internal fun EpisodeVideoImpl(
             },
             floatingMessage = {
                 Column {
-                    val videoLoadingState by videoLoadingStateFlow.collectAsStateWithLifecycle(VideoLoadingState.Initial)
-                    EpisodeVideoLoadingIndicator(
-                        playerState,
-                        videoLoadingState,
-                        optimizeForFullscreen = expanded, // TODO: 这对 PC 其实可能不太好
-                    )
+                    // 投放中黑色 scrim 是视频画面上的唯一信息来源: buffering/解析中/自动切换数据源等提示
+                    // 不应叠在 scrim 之上, 否则会与"继续在 xxx 上播放"的提示重叠、抢视觉焦点.
+                    if (castingDeviceName == null) {
+                        val videoLoadingState by videoLoadingStateFlow.collectAsStateWithLifecycle(VideoLoadingState.Initial)
+                        EpisodeVideoLoadingIndicator(
+                            playerState,
+                            videoLoadingState,
+                            optimizeForFullscreen = expanded, // TODO: 这对 PC 其实可能不太好
+                        )
+                    }
                     val debugViewModel = rememberDebugSettingsViewModel()
                     @OptIn(TestOnly::class)
                     if (debugViewModel.isAppInDebugMode && debugViewModel.showControllerAlwaysOnRequesters) {
@@ -633,6 +684,8 @@ private fun EpisodeVideoTopBarActions(
     onTogglePlayerStats: () -> Unit,
     alwaysOnTop: Boolean = false,
     onToggleAlwaysOnTop: (() -> Unit)? = null,
+    onClickCast: (() -> Unit)? = null,
+    isCasting: Boolean = false,
 ) {
     var showShareDropdown by rememberSaveable { mutableStateOf(false) }
     var showMoreDropdown by rememberSaveable { mutableStateOf(false) }
@@ -679,6 +732,17 @@ private fun EpisodeVideoTopBarActions(
             Modifier.testTag(TAG_SHOW_MEDIA_SELECTOR),
         ) {
             Icon(Icons.Rounded.DisplaySettings, contentDescription = selectMediaSourceText)
+        }
+    }
+
+    if (onClickCast != null) {
+        val castText = stringResource(Lang.remote_playback_cast)
+        IconButton(onClickCast, Modifier.testTag(TAG_CAST_BUTTON)) {
+            Icon(
+                if (isCasting) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
+                contentDescription = castText,
+                tint = if (isCasting) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+            )
         }
     }
 

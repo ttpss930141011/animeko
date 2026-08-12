@@ -828,6 +828,13 @@
     <string name="subject_episode_details">条目详情</string>
     <string name="subject_episode_close">关闭</string>
     <string name="subject_episode_cache">缓存</string>
+    <string name="remote_playback_cast">投屏到设备</string>
+    <string name="remote_playback_devices_title">投屏到</string>
+    <string name="remote_playback_searching">正在搜索设备…</string>
+    <string name="remote_playback_disconnect">停止投屏</string>
+    <string name="remote_playback_casting_to">正在投屏到 %1$s</string>
+    <string name="remote_playback_failed">投屏到设备失败</string>
+    <string name="remote_playback_continue_on_device">在 %1$s 上继续观看</string>
     <string name="cache_filter_collection_state">收藏状态</string>
     <string name="cache_filter_cache_type">缓存类型</string>
     <string name="cache_filter_download_status">下载状态</string>
