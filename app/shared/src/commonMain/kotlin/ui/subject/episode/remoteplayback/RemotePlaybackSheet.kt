@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import me.him188.ani.app.domain.remoteplayback.RemotePlaybackManager
+import me.him188.ani.app.platform.LocalContext
+import me.him188.ani.app.platform.PermissionManager
 import me.him188.ani.app.domain.remoteplayback.RemotePlaybackSessionState
 import me.him188.ani.app.ui.lang.Lang
 import me.him188.ani.app.ui.lang.remote_playback_casting_to
@@ -53,6 +55,7 @@ import me.him188.ani.app.ui.lang.remote_playback_disconnect
 import me.him188.ani.app.ui.lang.remote_playback_failed
 import me.him188.ani.app.ui.lang.remote_playback_searching
 import org.jetbrains.compose.resources.stringResource
+import org.koin.mp.KoinPlatform
 import org.openani.mediamp.MediampPlayer
 
 /**
@@ -94,9 +97,15 @@ fun RemotePlaybackSheet(
     // 的是关闭那一刻的最新 session, 而不是这个 DisposableEffect 首次建立时捕获的旧值 (effect 的 key 是
     // manager, 不随 session 变化重建, 直接在 onDispose 里闭包捕获 session 会读到过期值).
     val latestSession = rememberUpdatedState(session)
+    val context = LocalContext.current
     DisposableEffect(manager) {
-        manager.startDiscovery()
+        // Android 17+ 需先取得局域网权限, 否则 SSDP/连接电视会被系统静默拦截, 设备列表永远为空.
+        val discoveryJob = scope.launch {
+            KoinPlatform.getKoin().get<PermissionManager>().requestLocalNetworkPermission(context)
+            manager.startDiscovery()
+        }
         onDispose {
+            discoveryJob.cancel()
             manager.stopDiscovery()
             (latestSession.value as? RemotePlaybackSessionState.Failed)?.let { lastDismissedFailed = it }
         }
