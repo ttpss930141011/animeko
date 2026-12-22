@@ -53,6 +53,19 @@ class AndroidPermissionManager : PermissionManager {
         return activity.requestPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
     }
 
+    override suspend fun requestLocalNetworkPermission(context: ContextMP): Boolean {
+        // Android 17 (API 37) 才强制; 更低版本由 INTERNET 隐式授予.
+        if (Build.VERSION.SDK_INT < 37) return true
+        val activity = context.findActivity() as? BaseComponentActivity ?: return false
+        if (
+            ActivityCompat.checkSelfPermission(activity, ACCESS_LOCAL_NETWORK) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return true
+        }
+        return activity.requestPermission(ACCESS_LOCAL_NETWORK)
+    }
+
     override fun openSystemNotificationSettings(context: ContextMP) {
         val openSystemNotificationIntent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -66,5 +79,10 @@ class AndroidPermissionManager : PermissionManager {
         val result = activity.requestExternalDocumentTree()
         logger.info { "request external document tree result: $result" }
         return result
+    }
+
+    private companion object {
+        // 用字符串常量, 不依赖 compileSdk 的 Manifest.permission 是否已包含该字段.
+        const val ACCESS_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
     }
 }

@@ -36,6 +36,14 @@ interface PermissionManager {
      * Android only. 请求一个完全授予可读写权限的外部共享空间路径，返回其 URL string
      */
     suspend fun requestExternalDocumentTree(context: ContextMP): String?
+
+    /**
+     * Android 17+ (targetSdk 37) 起, 访问局域网 (SSDP 组播、连接电视的 LAN IP、电视回连本机 server)
+     * 需要运行时权限 `ACCESS_LOCAL_NETWORK`. 投屏发现设备前调用.
+     *
+     * @return `true` 已授权或该平台不需要, `false` 用户拒绝
+     */
+    suspend fun requestLocalNetworkPermission(context: ContextMP): Boolean = true
 }
 
 object GrantedPermissionManager : PermissionManager {
